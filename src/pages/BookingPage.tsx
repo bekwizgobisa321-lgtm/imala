@@ -5,8 +5,13 @@ import { ArrowLeft, CircleCheck } from "lucide-react"
 
 import { formatPrice, formatTime } from "@/lib/format"
 import { isRunning } from "@/lib/status"
-import { createBooking, type Booking } from "@/services/bookingsService"
+import { createBooking, type Booking, type PaymentStatus } from "@/services/bookingsService"
 import { getTrips } from "@/services/tripsService"
+
+const paymentOptions: { value: PaymentStatus; label: string; hint: string }[] = [
+  { value: "cash_at_station", label: "Cash at the station", hint: "Pay when you arrive." },
+  { value: "demo_paid", label: "Demo payment", hint: "Pretend to pay. No money is taken." },
+]
 
 const fieldClass = "mt-1.5 min-h-12 w-full rounded-xl border border-border bg-white px-3 text-base text-ink"
 
@@ -16,6 +21,7 @@ export function BookingPage() {
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
   const [seats, setSeats] = useState(1)
+  const [payment, setPayment] = useState<PaymentStatus>("cash_at_station")
   const [error, setError] = useState("")
   const [booking, setBooking] = useState<Booking | null>(null)
 
@@ -36,7 +42,9 @@ export function BookingPage() {
     }
 
     setError("")
-    setBooking(createBooking({ tripId: String(tripId), name: cleanName, phone: cleanPhone, seats }))
+    setBooking(
+      createBooking({ tripId: String(tripId), name: cleanName, phone: cleanPhone, seats, paymentStatus: payment }),
+    )
   }
 
   return (
@@ -76,7 +84,10 @@ export function BookingPage() {
                 {formatPrice(trip.priceEtb * booking.seats)}
               </p>
               <p className="mt-3 text-sm text-muted-foreground">
-                Take a screenshot. Arrive 20 minutes early and pay cash at the station.
+                Take a screenshot and arrive 20 minutes early.
+              </p>
+              <p className="mt-3 font-bold text-ink">
+                {booking.paymentStatus === "demo_paid" ? "Demo paid (no money taken)" : "Pay cash at the station"}
               </p>
               <p className="mt-3 rounded-xl bg-delayed-soft p-3 text-sm text-delayed">
                 Student demo: the station has not received this booking.
@@ -103,6 +114,31 @@ export function BookingPage() {
                 </select>
               </label>
 
+              <fieldset>
+                <legend className="text-sm font-semibold text-ink">Payment</legend>
+                <div className="mt-1.5 space-y-2">
+                  {paymentOptions.map((option) => (
+                    <label
+                      key={option.value}
+                      className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-3 py-2 has-checked:border-bright has-checked:bg-sky"
+                    >
+                      <input
+                        type="radio"
+                        name="payment"
+                        value={option.value}
+                        checked={payment === option.value}
+                        onChange={() => setPayment(option.value)}
+                        className="size-4 accent-action"
+                      />
+                      <span>
+                        <span className="block text-sm font-bold text-ink">{option.label}</span>
+                        <span className="block text-sm text-muted-foreground">{option.hint}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
               {error && (
                 <p role="alert" className="rounded-xl bg-full-soft p-3 text-sm font-semibold text-full">
                   {error}
@@ -110,9 +146,9 @@ export function BookingPage() {
               )}
 
               <button type="submit" className="min-h-12 w-full rounded-full bg-action px-6 font-bold text-white hover:bg-action-hover">
-                Reserve · {formatPrice(trip.priceEtb * seats)}
+                {payment === "demo_paid" ? "Simulate payment" : "Reserve"} · {formatPrice(trip.priceEtb * seats)}
               </button>
-              <p className="text-center text-sm text-muted-foreground">Pay cash at the station. No online payment.</p>
+              <p className="text-center text-sm text-muted-foreground">School demo: no real money is ever taken.</p>
             </form>
           )}
         </div>

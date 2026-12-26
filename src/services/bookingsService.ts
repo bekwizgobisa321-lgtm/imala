@@ -1,10 +1,15 @@
 // Temporary storage in this browser, until the Node.js + MongoDB backend exists.
+
+// Mock only: no money moves. demo_paid must never be treated as a real payment.
+export type PaymentStatus = "cash_at_station" | "demo_paid"
+
 export type Booking = {
   code: string
   tripId: string
   name: string
   phone: string
   seats: number
+  paymentStatus: PaymentStatus
   createdAt: string
 }
 
