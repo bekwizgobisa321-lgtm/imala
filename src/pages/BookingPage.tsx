@@ -25,7 +25,9 @@ export function BookingPage() {
   const [error, setError] = useState("")
   const [booking, setBooking] = useState<Booking | null>(null)
 
-  useEffect(() => window.scrollTo(0, 0), [])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
 
   const trip = trips?.find((item) => String(item.id) === tripId)
   const canBook = trip !== undefined && isRunning(trip) && trip.seatsLeft > 0
