@@ -1,5 +1,6 @@
 import express from "express"
 import { connectDatabase, isDatabaseConnected } from "./db.js"
+import { bookingsRouter } from "./routes/bookings.js"
 import { tripsRouter } from "./routes/trips.js"
 
 const app = express()
@@ -17,6 +18,7 @@ app.get("/api/health", (_request, response) => {
 })
 
 app.use("/api/trips", tripsRouter)
+app.use("/api/bookings", bookingsRouter)
 
 // Connect to the database first, then accept requests
 try {
