@@ -1,5 +1,6 @@
 import express from "express"
 import { connectDatabase, isDatabaseConnected } from "./db.js"
+import { tripsRouter } from "./routes/trips.js"
 
 const app = express()
 const port = Number(process.env.PORT) || 4000
@@ -14,6 +15,8 @@ app.get("/api/health", (_request, response) => {
     database: isDatabaseConnected() ? "connected" : "disconnected",
   })
 })
+
+app.use("/api/trips", tripsRouter)
 
 // Connect to the database first, then accept requests
 try {
