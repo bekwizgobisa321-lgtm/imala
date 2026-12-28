@@ -1,0 +1,827 @@
+===== package.json =====
+{
+  "name": "client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/public-sans": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.9",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.4.0",
+    "lucide-react": "^1.96.0",
+    "radix-ui": "^1.9.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "shadcn": "^4.24.1",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.98.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  }
+}
+
+===== vite.config.ts =====
+import { fileURLToPath, URL } from "node:url"
+import tailwindcss from "@tailwindcss/vite"
+import react from "@vitejs/plugin-react"
+import { defineConfig } from "vite"
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
+  },
+})
+
+===== src/index.css =====
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/public-sans";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f7f3ea;
+  --foreground: #17201b;
+  --card: #ffffff;
+  --card-foreground: #17201b;
+  --popover: #ffffff;
+  --popover-foreground: #17201b;
+  --primary: #14532d;
+  --primary-foreground: #ffffff;
+  --secondary: #efe9da;
+  --secondary-foreground: #17201b;
+  --muted: #efe9da;
+  --muted-foreground: #556058;
+  --accent: #efe9da;
+  --accent-foreground: #17201b;
+  --destructive: #b42318;
+  --border: #e3dccb;
+  --input: #e3dccb;
+  --ring: #14532d;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: #14532d;
+  --color-delay: #d97706;
+  --color-delay-ink: #92400e; /* darker amber so small text stays readable */
+  --color-full: #b42318;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-heading: "Archivo", "Inter", system-ui, sans-serif;
+
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(23 32 27 / 0.06), 0 2px 8px rgb(23 32 27 / 0.04);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply min-h-screen bg-background font-sans text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+===== src/main.tsx =====
+import { StrictMode } from "react"
+import { createRoot } from "react-dom/client"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { BrowserRouter } from "react-router-dom"
+import App from "@/App"
+import "@/index.css"
+
+const queryClient = new QueryClient()
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </QueryClientProvider>
+  </StrictMode>,
+)
+===== src/App.tsx =====
+import { Route, Routes } from "react-router-dom"
+import { BoardPage } from "@/pages/BoardPage"
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="*" element={<BoardPage />} />
+    </Routes>
+  )
+}
+===== src\pages\BoardPage.tsx =====
+import { useEffect, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { BusFront } from "lucide-react"
+import { BeforeYouGoCard } from "@/components/ui/BeforeYouGoCard"
+import { BoardSkeleton } from "@/components/ui/BoardSkeleton"
+import { DepartureRow } from "@/components/ui/DepartureRow"
+import { EmptyState } from "@/components/ui/EmptyState"
+import { SearchBar, type Filter } from "@/components/ui/SearchBar"
+import { SummaryStrip } from "@/components/ui/SummaryStrip"
+import { Button } from "@/components/ui/button"
+import { formatBoardDate, formatTimeAgo } from "@/lib/format"
+import { getDisplayStatus, isRunning } from "@/lib/status"
+import { getTrips } from "@/services/tripsService"
+import type { Trip } from "@/types/trip"
+
+const matches: Record<Filter, (trip: Trip) => boolean> = {
+  all: () => true,
+  boarding: (trip) => getDisplayStatus(trip) === "boarding",
+  available: (trip) => isRunning(trip) && trip.seatsLeft > 0,
+  unavailable: (trip) => ["full", "cancelled"].includes(getDisplayStatus(trip)),
+}
+
+export function BoardPage() {
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<Filter>("all")
+  const [now, setNow] = useState(() => Date.now())
+  const { data: trips, isError, isFetching, refetch } = useQuery({
+    queryKey: ["trips"],
+    queryFn: getTrips,
+  })
+
+  // Refresh the "x min ago" labels once a minute
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const search = query.trim().toLowerCase()
+  const onRoute = (trips ?? []).filter((trip) => trip.destination.toLowerCase().includes(search))
+  const visible = onRoute
+    .filter(matches[filter])
+    .sort((a, b) => Date.parse(a.departureTime) - Date.parse(b.departureTime))
+
+  const latest = trips?.length
+    ? new Date(Math.max(...trips.map((trip) => Date.parse(trip.updatedAt)))).toISOString()
+    : null
+
+  const clear = () => {
+    setQuery("")
+    setFilter("all")
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6">
+      <header className="mb-6 flex items-start gap-3 border-b pb-4">
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-card bg-brand text-white">
+          <BusFront className="size-6" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="font-heading text-2xl font-extrabold text-brand">Imala</p>
+          <h1 className="font-semibold">Woliso Bus Station — Departure Board</h1>
+          <p className="text-sm text-muted-foreground">
+            {formatBoardDate(new Date(now))}
+            {latest && ` · Board updated ${formatTimeAgo(latest, now)}`}
+          </p>
+        </div>
+      </header>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_20rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6">
+        {trips && (
+          <div className="lg:col-start-2 lg:row-start-1">
+            <SummaryStrip trips={trips} />
+          </div>
+        )}
+
+        <main className="space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <SearchBar query={query} filter={filter} onQueryChange={setQuery} onFilterChange={setFilter} />
+
+          {trips ? (
+            <section aria-label="Departures" className="space-y-3">
+              <h2 className="sr-only">Departures</h2>
+              <p className="sr-only" aria-live="polite">{visible.length} trips shown</p>
+              {visible.length > 0 ? (
+                visible.map((trip) => <DepartureRow key={trip.id} trip={trip} now={now} />)
+              ) : (
+                <EmptyState
+                  title={search && onRoute.length === 0 ? `No cars to ${query.trim()} today` : "No trips match this filter"}
+                  onClear={clear}
+                />
+              )}
+            </section>
+          ) : isError ? (
+            <div role="alert" className="rounded-card border bg-card p-6 text-center">
+              <p className="font-semibold">We couldn't load the station board.</p>
+              <Button onClick={() => refetch()} disabled={isFetching} className="mt-4 h-11 px-4">
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <BoardSkeleton />
+          )}
+        </main>
+
+        <aside className="lg:col-start-2 lg:row-start-2">
+          <BeforeYouGoCard />
+        </aside>
+      </div>
+
+      <footer className="mt-8 border-t pt-4 text-sm text-muted-foreground">
+        Demo data for a student project. Not real station information.
+      </footer>
+    </div>
+  )
+}
+===== src\components\ui\badge.tsx =====
+import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
+import { Slot } from "radix-ui"
+
+const badgeVariants = cva(
+  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        secondary:
+          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+        destructive:
+          "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+        outline:
+          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+        ghost:
+          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
+
+function Badge({
+  className,
+  variant = "default",
+  asChild = false,
+  ...props
+}: React.ComponentProps<"span"> &
+  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "span"
+
+  return (
+    <Comp
+      data-slot="badge"
+      data-variant={variant}
+      className={cn(badgeVariants({ variant }), className)}
+      {...props}
+    />
+  )
+}
+
+export { Badge, badgeVariants }
+
+===== src\components\ui\BeforeYouGoCard.tsx =====
+import { Info } from "lucide-react"
+
+export function BeforeYouGoCard() {
+  return (
+    <section className="rounded-card border bg-card p-4 shadow-card">
+      <h2 className="flex items-center gap-2 font-bold">
+        <Info className="size-5 text-brand" aria-hidden="true" />
+        Before you go
+      </h2>
+      <ul className="mt-3 list-disc space-y-2 pl-5 text-sm">
+        <li>Check when your trip was last updated.</li>
+        <li>Arrive at least 20 minutes before departure.</li>
+        <li>Bring cash for your fare.</li>
+        <li>Times can change, so look again before leaving home.</li>
+      </ul>
+    </section>
+  )
+}
+===== src\components\ui\BoardSkeleton.tsx =====
+import { Skeleton } from "@/components/ui/skeleton"
+
+export function BoardSkeleton() {
+  return (
+    <div role="status" className="space-y-3">
+      <p className="text-sm text-muted-foreground">Connecting to the station board...</p>
+      {[1, 2, 3, 4].map((item) => (
+        <Skeleton key={item} className="h-36 rounded-card" />
+      ))}
+    </div>
+  )
+}
+===== src\components\ui\button.tsx =====
+import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
+import { Slot } from "radix-ui"
+
+const buttonVariants = cva(
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        outline:
+          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+        ghost:
+          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+        destructive:
+          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default:
+          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        icon: "size-8",
+        "icon-xs":
+          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm":
+          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
+        "icon-lg": "size-9",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+)
+
+function Button({
+  className,
+  variant = "default",
+  size = "default",
+  asChild = false,
+  ...props
+}: React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+  }) {
+  const Comp = asChild ? Slot.Root : "button"
+
+  return (
+    <Comp
+      data-slot="button"
+      data-variant={variant}
+      data-size={size}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
+}
+
+export { Button, buttonVariants }
+
+===== src\components\ui\DepartureRow.tsx =====
+import { TriangleAlert } from "lucide-react"
+import { StatusPill } from "./StatusPill"
+
+import { formatPrice, formatTime, formatTimeAgo, isStale } from "@/lib/format"
+import { getDisplayStatus, isRunning } from "@/lib/status"
+import type { Trip } from "@/types/trip"
+
+export function DepartureRow({ trip, now }: { trip: Trip; now: number }) {
+  const running = isRunning(trip)
+  const stale = isStale(trip.updatedAt, now)
+
+  return (
+    <article className="rounded-card border bg-card p-4 shadow-card transition-colors hover:border-brand/40 md:grid md:grid-cols-[7rem_1fr_7rem] md:gap-4">
+      <time dateTime={trip.departureTime} className="font-heading text-3xl font-bold md:text-2xl">
+        {formatTime(trip.departureTime)}
+      </time>
+
+      <div className="mt-2 space-y-2 md:mt-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-lg font-semibold">
+            {trip.origin} to {trip.destination}
+          </h3>
+          <StatusPill status={getDisplayStatus(trip)} />
+        </div>
+
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="font-medium">
+            {running ? `${trip.seatsLeft} of ${trip.totalSeats} seats left` : "No seats on this trip"}
+          </p>
+          <p className="font-heading text-lg font-bold">{formatPrice(trip.priceEtb)}</p>
+        </div>
+
+        {running && (
+          <p className="text-sm text-muted-foreground">
+            <span className="capitalize">{trip.vehicleType}</span> {trip.vehicleCode} · Gate {trip.gate}
+          </p>
+        )}
+
+        <p className="text-sm text-muted-foreground">Updated {formatTimeAgo(trip.updatedAt, now)}</p>
+
+        {stale && (
+          <p className="flex items-center gap-2 text-sm font-medium text-delay-ink">
+            <TriangleAlert className="size-4 shrink-0 text-delay" aria-hidden="true" />
+            May be outdated — check before you go.
+          </p>
+        )}
+      </div>
+
+      <div className="hidden md:block" aria-hidden="true" />
+    </article>
+  )
+}
+===== src\components\ui\EmptyState.tsx =====
+import { BusFront } from "lucide-react"
+import { Button } from "@/components/ui/button"
+
+interface Props {
+  title: string
+  onClear: () => void
+}
+
+export function EmptyState({ title, onClear }: Props) {
+  return (
+    <div className="rounded-card border bg-card p-8 text-center shadow-card">
+      <BusFront className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+      <h3 className="mt-3 text-lg font-semibold">{title}</h3>
+      <Button variant="outline" onClick={onClear} className="mt-4 h-11 px-4">
+        Clear search
+      </Button>
+    </div>
+  )
+}
+===== src\components\ui\input.tsx =====
+import * as React from "react"
+import { cn } from "cn"
+
+function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  return (
+    <input
+      type={type}
+      data-slot="input"
+      className={cn(
+        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Input }
+
+===== src\components\ui\Logo.tsx =====
+
+===== src\components\ui\Navbar.tsx =====
+import { Link, NavLink } from "react-router-dom";
+===== src\components\ui\SearchBar.tsx =====
+import { Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+
+export type Filter = "all" | "boarding" | "available" | "unavailable"
+
+const chips: { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "boarding", label: "Boarding now" },
+  { value: "available", label: "Seats available" },
+  { value: "unavailable", label: "Full or cancelled" },
+]
+
+interface Props {
+  query: string
+  filter: Filter
+  onQueryChange: (query: string) => void
+  onFilterChange: (filter: Filter) => void
+}
+
+export function SearchBar({ query, filter, onQueryChange, onFilterChange }: Props) {
+  return (
+    <div className="space-y-3">
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          type="search"
+          aria-label="Search destination"
+          placeholder="Where are you going? e.g. Jimma"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          className="h-12 rounded-card bg-card pl-10 text-base"
+        />
+      </div>
+
+      <div role="group" aria-label="Filter departures" className="flex flex-wrap gap-2">
+        {chips.map((chip) => (
+          <Button
+            key={chip.value}
+            type="button"
+            variant={filter === chip.value ? "default" : "outline"}
+            aria-pressed={filter === chip.value}
+            onClick={() => onFilterChange(chip.value)}
+            className="h-11 rounded-full px-4"
+          >
+            {chip.label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
+===== src\components\ui\skeleton.tsx =====
+import { cn } from "cn"
+
+function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="skeleton"
+      className={cn("animate-pulse rounded-md bg-muted", className)}
+      {...props}
+    />
+  )
+}
+
+export { Skeleton }
+
+===== src\components\ui\StatusPill.tsx =====
+import { Badge } from "@/components/ui/badge"
+import type { DisplayStatus } from "@/lib/status"
+
+const styles: Record<DisplayStatus, { label: string; text: string; dot: string }> = {
+  scheduled: { label: "Scheduled", text: "text-foreground", dot: "bg-muted-foreground" },
+  boarding: { label: "Boarding", text: "text-brand", dot: "bg-brand" },
+  delayed: { label: "Delayed", text: "text-delay-ink", dot: "bg-delay" },
+  full: { label: "Full", text: "text-full", dot: "bg-full" },
+  cancelled: { label: "Cancelled", text: "text-full", dot: "bg-full" },
+  no_service: { label: "No cars", text: "text-muted-foreground", dot: "bg-muted-foreground" },
+}
+
+export function StatusPill({ status }: { status: DisplayStatus }) {
+  const style = styles[status]
+  return (
+    <Badge variant="outline" className={`h-7 gap-1.5 px-2.5 text-sm ${style.text}`}>
+      <span className={`size-2 rounded-full ${style.dot}`} aria-hidden="true" />
+      {style.label}
+    </Badge>
+  )
+}
+===== src\components\ui\SummaryStrip.tsx =====
+import { getDisplayStatus, isRunning } from "@/lib/status"
+import type { Trip } from "@/types/trip"
+
+export function SummaryStrip({ trips }: { trips: Trip[] }) {
+  const destinations = [...new Set(trips.map((trip) => trip.destination))]
+  const noCars = destinations.filter(
+    (name) => !trips.some((trip) => trip.destination === name && isRunning(trip)),
+  )
+
+  const items = [
+    { label: "Departures today", value: trips.filter(isRunning).length },
+    { label: "Boarding now", value: trips.filter((t) => getDisplayStatus(t) === "boarding").length },
+    { label: "Routes with no cars", value: noCars.length },
+  ]
+
+  return (
+    <dl className="grid grid-cols-3 divide-x rounded-card border bg-card shadow-card">
+      {items.map((item) => (
+        <div key={item.label} className="flex flex-col-reverse justify-end p-3">
+          <dt className="text-xs text-muted-foreground">{item.label}</dt>
+          <dd className="font-heading text-2xl font-bold">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+===== src\data\sampleTrips.ts =====
+import type { Trip } from "@/types/trip"
+
+const now = Date.now()
+
+// en-CA formats a date as YYYY-MM-DD
+const today = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Addis_Ababa",
+}).format(now)
+
+const at = (time: string) => `${today}T${time}:00+03:00`
+const minutesAgo = (minutes: number) =>
+  new Date(now - minutes * 60_000).toISOString()
+
+type Row = [
+  destination: string,
+  time: string,
+  priceEtb: number,
+  vehicleType: Trip["vehicleType"],
+  totalSeats: number,
+  seatsLeft: number,
+  vehicleCode: string,
+  gate: string,
+  status: Trip["status"],
+  updatedMinutesAgo: number,
+]
+
+const rows: Row[] = [
+  ["Addis Ababa", "06:30", 180, "minibus", 12, 3, "OR-3-12485", "1", "boarding", 8],
+  ["Jimma", "07:15", 450, "bus", 60, 0, "OR-3-40712", "3", "scheduled", 12],
+  ["Ambo", "08:00", 160, "coaster", 28, 14, "OR-3-22930", "2", "scheduled", 22],
+  ["Welkite", "09:30", 150, "minibus", 12, 7, "OR-3-18064", "4", "delayed", 15],
+  ["Nekemte", "10:00", 650, "bus", 0, 0, "—", "—", "no_service", 34],
+  ["Addis Ababa", "11:45", 200, "coaster", 28, 19, "OR-3-27351", "1", "scheduled", 75],
+  ["Jimma", "13:30", 420, "coaster", 28, 9, "OR-3-25588", "3", "cancelled", 48],
+  ["Ambo", "16:00", 170, "minibus", 12, 12, "OR-3-19427", "2", "scheduled", 140],
+]
+
+export const sampleTrips: Trip[] = rows.map(
+  (
+    [destination, time, priceEtb, vehicleType, totalSeats, seatsLeft, vehicleCode, gate, status, age],
+    index,
+  ) => ({
+    id: `trip-${index + 1}`,
+    origin: "Woliso",
+    destination,
+    departureTime: at(time),
+    priceEtb,
+    totalSeats,
+    seatsLeft,
+    vehicleType,
+    vehicleCode,
+    gate,
+    status,
+    updatedAt: minutesAgo(age),
+  }),
+)
+===== src\services\tripsService.ts =====
+import { sampleTrips } from "@/data/sampleTrips"
+import type { Trip } from "@/types/trip"
+
+const FAKE_DELAY_MS = 600
+
+export async function getTrips(): Promise<Trip[]> {
+  // Later: fetch(`${import.meta.env.VITE_API_URL}/api/trips`),
+  // throw if the response is not ok, then return the JSON.
+  await new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS))
+  return sampleTrips.map((trip) => ({ ...trip }))
+}
+===== src\types\trip.ts =====
+export type VehicleType = "minibus" | "coaster" | "bus"
+
+export type TripStatus =
+  | "scheduled"
+  | "boarding"
+  | "delayed"
+  | "cancelled"
+  | "no_service"
+
+export interface Trip {
+  id: string
+  origin: string
+  destination: string
+  /** ISO 8601 date and time */
+  departureTime: string
+  priceEtb: number
+  totalSeats: number
+  seatsLeft: number
+  vehicleType: VehicleType
+  vehicleCode: string
+  gate: string
+  status: TripStatus
+  /** ISO 8601 time of the last station update */
+  updatedAt: string
+}
+===== src\lib\format.ts =====
+const TIME_ZONE = "Africa/Addis_Ababa"
+const STALE_AFTER_MINUTES = 60
+
+const timeFormat = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: TIME_ZONE,
+})
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: TIME_ZONE,
+})
+
+export function formatTime(iso: string): string {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? "—" : timeFormat.format(date)
+}
+
+export function formatBoardDate(date: Date = new Date()): string {
+  return dateFormat.format(date)
+}
+
+export function formatPrice(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return "Ask at station"
+  return `${amount.toLocaleString("en-US")} ETB`
+}
+
+/** Whole minutes since a time, or null if the time is invalid. */
+export function minutesSince(iso: string, now = Date.now()): number | null {
+  const then = new Date(iso).getTime()
+  if (Number.isNaN(then)) return null
+  // A device clock that runs behind must not produce negative ages
+  return Math.max(0, Math.floor((now - then) / 60_000))
+}
+
+export function formatTimeAgo(iso: string, now = Date.now()): string {
+  const minutes = minutesSince(iso, now)
+  if (minutes === null) return "at an unknown time"
+  if (minutes < 1) return "just now"
+  if (minutes < 60) return `${minutes} min ago`
+
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+
+  const days = Math.floor(hours / 24)
+  return days === 1 ? "1 day ago" : `${days} days ago`
+}
+
+/** Unknown update times count as outdated, to be safe. */
+export function isStale(iso: string, now = Date.now()): boolean {
+  const minutes = minutesSince(iso, now)
+  return minutes === null || minutes > STALE_AFTER_MINUTES
+}
+
+===== src\lib\status.ts =====
+import type { Trip, TripStatus } from "@/types/trip"
+
+export type DisplayStatus = TripStatus | "full"
+
+export function getDisplayStatus(trip: Trip): DisplayStatus {
+  if (trip.status === "cancelled" || trip.status === "no_service") return trip.status
+  if (trip.seatsLeft <= 0) return "full"
+  return trip.status
+}
+
+export function isRunning(trip: Trip): boolean {
+  return trip.status !== "cancelled" && trip.status !== "no_service"
+}
+===== src\lib\utils.ts =====
+export { cn } from "cn"
+
+public: favicon.svg, icons.svg
+src/assets: hero.png, react.svg, vite.svg

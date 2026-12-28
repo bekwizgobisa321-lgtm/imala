@@ -1,5 +1,12 @@
 node_modules/
 dist/
 .env
+<<<<<<< HEAD
 *.env
 check.mjs
+=======
+.env.*
+!.env.example
+*.log
+.DS_Store
+>>>>>>> 3835a5281657cd751cfeda9c3fffc228b8c238e6
