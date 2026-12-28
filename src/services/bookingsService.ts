@@ -1,5 +1,3 @@
-// Temporary storage in this browser, until the Node.js + MongoDB backend exists.
-
 // Mock only: no money moves. demo_paid must never be treated as a real payment.
 export type PaymentStatus = "cash_at_station" | "demo_paid"
 
@@ -13,29 +11,22 @@ export type Booking = {
   createdAt: string
 }
 
-const STORAGE_KEY = "imala-bookings"
-// No 0/O or 1/I, so a code is easy to read aloud at the station
-const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const API_URL = import.meta.env.VITE_API_URL ?? ""
 
-function makeCode() {
-  const random = crypto.getRandomValues(new Uint8Array(6))
-  return "IM-" + Array.from(random, (n) => LETTERS[n % LETTERS.length]).join("")
-}
-
-function readBookings(): Booking[] {
+export async function createBooking(details: Omit<Booking, "code" | "createdAt">): Promise<Booking> {
+  let response: Response
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]")
+    response = await fetch(`${API_URL}/api/bookings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(details),
+    })
   } catch {
-    return []
+    throw new Error("Can't reach the server. Check your connection and try again.")
   }
-}
 
-export function createBooking(details: Omit<Booking, "code" | "createdAt">): Booking {
-  const booking = { ...details, code: makeCode(), createdAt: new Date().toISOString() }
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...readBookings(), booking]))
-  } catch {
-    // Storage can be blocked; the traveler still sees the code on screen
-  }
-  return booking
+  const data = await response.json().catch(() => null)
+  // The server explains what went wrong, for example "Not enough seats left"
+  if (!response.ok) throw new Error(data?.error ?? "Booking failed. Please try again.")
+  return data
 }

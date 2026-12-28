@@ -10,4 +10,8 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  server: {
+    // While developing, requests to /api go to the Express server
+    proxy: { "/api": "http://localhost:4000" },
+  },
 })

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useParams } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, CircleCheck } from "lucide-react"
 
 import { formatPrice, formatTime } from "@/lib/format"
@@ -24,6 +24,8 @@ export function BookingPage() {
   const [payment, setPayment] = useState<PaymentStatus>("cash_at_station")
   const [error, setError] = useState("")
   const [booking, setBooking] = useState<Booking | null>(null)
+  const [sending, setSending] = useState(false)
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -32,7 +34,7 @@ export function BookingPage() {
   const trip = trips?.find((item) => String(item.id) === tripId)
   const canBook = trip !== undefined && isRunning(trip) && trip.seatsLeft > 0
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
     const cleanName = name.trim()
     const cleanPhone = phone.replace(/[\s-]/g, "")
@@ -44,9 +46,19 @@ export function BookingPage() {
     }
 
     setError("")
-    setBooking(
-      createBooking({ tripId: String(tripId), name: cleanName, phone: cleanPhone, seats, paymentStatus: payment }),
-    )
+    setSending(true)
+    try {
+      const count = Math.min(seats, trip?.seatsLeft ?? seats)
+      setBooking(
+        await createBooking({ tripId: String(tripId), name: cleanName, phone: cleanPhone, seats: count, paymentStatus: payment }),
+      )
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Booking failed. Please try again.")
+    } finally {
+      setSending(false)
+      // Fetch the new seat count
+      queryClient.invalidateQueries({ queryKey: ["trips"] })
+    }
   }
 
   return (
@@ -92,7 +104,7 @@ export function BookingPage() {
                 {booking.paymentStatus === "demo_paid" ? "Demo paid (no money taken)" : "Pay cash at the station"}
               </p>
               <p className="mt-3 rounded-xl bg-delayed-soft p-3 text-sm text-delayed">
-                Student demo: the station has not received this booking.
+                Student demo: saved in our database, but not a real station reservation.
               </p>
             </div>
           ) : (
@@ -147,8 +159,8 @@ export function BookingPage() {
                 </p>
               )}
 
-              <button type="submit" className="min-h-12 w-full rounded-full bg-action px-6 font-bold text-white hover:bg-action-hover">
-                {payment === "demo_paid" ? "Simulate payment" : "Reserve"} · {formatPrice(trip.priceEtb * seats)}
+              <button type="submit" disabled={sending} className="min-h-12 w-full rounded-full bg-action px-6 font-bold text-white hover:bg-action-hover disabled:opacity-60">
+                {sending ? "Sending..." : `${payment === "demo_paid" ? "Simulate payment" : "Reserve"} · ${formatPrice(trip.priceEtb * seats)}`}
               </button>
               <p className="text-center text-sm text-muted-foreground">School demo: no real money is ever taken.</p>
             </form>

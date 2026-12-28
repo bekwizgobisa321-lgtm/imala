@@ -1,11 +1,10 @@
-import { sampleTrips } from "@/data/sampleTrips"
 import type { Trip } from "@/types/trip"
 
-const FAKE_DELAY_MS = 600
+// Empty while developing (Vite forwards /api). Set it when the server is hosted elsewhere.
+const API_URL = import.meta.env.VITE_API_URL ?? ""
 
 export async function getTrips(): Promise<Trip[]> {
-  // Later: fetch(`${import.meta.env.VITE_API_URL}/api/trips`),
-  // throw if the response is not ok, then return the JSON.
-  await new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS))
-  return sampleTrips.map((trip) => ({ ...trip }))
+  const response = await fetch(`${API_URL}/api/trips`)
+  if (!response.ok) throw new Error("Could not load trips")
+  return response.json()
 }
